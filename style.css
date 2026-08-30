@@ -1,0 +1,11 @@
+/*
+Theme Name: Chalavita
+Theme URI: https://chalavita.com
+Template: sweet-mazaltov-wp-theme
+Author: Chalavita
+Description: Child theme of Sweet Mazal Tov Catering that adds the Chalavita kosher dairy catering menu (custom post types, taxonomy, event request system) without modifying the parent theme. Parent theme folder must be named "sweet-mazaltov-wp-theme" and sit alongside this folder in wp-content/themes/.
+Version: 1.0.0
+Requires at least: 5.9
+Requires PHP: 7.4
+Text Domain: chalavita
+*/
