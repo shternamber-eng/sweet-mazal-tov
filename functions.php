@@ -720,10 +720,9 @@ function chalavita_stock_photo_map() {
         'Fish & Caviar Board' => array('url' => 'https://images.pexels.com/photos/29928570/pexels-photo-29928570.jpeg?cs=srgb&dl=pexels-strannik-sk-29928570.jpg&fm=jpg', 'source' => 'https://www.pexels.com/photo/elegant-caviar-platter-with-blinis-on-gold-tray-29928570/'),
         'Vegetable Platter' => array('url' => 'https://images.pexels.com/photos/38909062/pexels-photo-38909062.jpeg?cs=srgb&dl=pexels-davegarcia-38909062.jpg&fm=jpg', 'source' => 'https://www.pexels.com/photo/colorful-vegetable-platter-with-dip-38909062/'),
         'Fruit Platter' => array('url' => 'https://images.pexels.com/photos/30538486/pexels-photo-30538486.jpeg?cs=srgb&dl=pexels-leticia-alvares-1805702-30538486.jpg&fm=jpg', 'source' => 'https://www.pexels.com/photo/vibrant-fruit-platter-with-fresh-mangos-and-berries-30538486/'),
-        'Mini Desserts' => array('url' => 'https://images.pexels.com/photos/29051695/pexels-photo-29051695.jpeg?cs=srgb&dl=pexels-jonathanborba-29051695.jpg&fm=jpg', 'source' => 'https://www.pexels.com/photo/elegant-dessert-display-with-caramel-topped-sweets-29051695/'),
-        'Macarons' => array('url' => 'https://images.pexels.com/photos/34513370/pexels-photo-34513370.jpeg?cs=srgb&dl=pexels-christina99999-34513370.jpg&fm=jpg', 'source' => 'https://www.pexels.com/photo/colorful-assortment-of-macarons-in-rows-34513370/'),
-        'Pavlova' => array('url' => 'https://images.pexels.com/photos/34987099/pexels-photo-34987099.jpeg?cs=srgb&dl=pexels-zehra-yilmaz-407275500-34987099.jpg&fm=jpg', 'source' => 'https://www.pexels.com/photo/elegant-dessert-pavlova-with-fresh-berries-34987099/'),
-        'Celebration Cake' => array('url' => 'https://images.pexels.com/photos/29558580/pexels-photo-29558580.jpeg?cs=srgb&dl=pexels-zeynep-ladin-ustundag-233481659-29558580.jpg&fm=jpg', 'source' => 'https://www.pexels.com/photo/elegant-white-birthday-cake-with-pink-frosting-29558580/'),
+        // Mini Desserts, Macarons, Pavlova, and Celebration Cake are no
+        // longer sourced from Pexels — see chalavita_rivkacakes_dessert_map()
+        // below, which uses real photos from rivkacakes.com instead.
         // Vegetarian Cigars and Vegetarian Kibbeh intentionally omitted —
         // no Pexels match could be confirmed meat-free / visually accurate.
     );
@@ -775,6 +774,47 @@ function chalavita_run_image_import($limit = 10) {
     return $processed;
 }
 
+/* ---------------------------------------------------------------------
+ * Desserts by Rivka Cakes — real product photos from rivkacakes.com,
+ * replacing the temporary Pexels stock photos on these 4 dishes only.
+ * Unlike chalavita_run_image_import(), this DOES overwrite an existing
+ * Featured Image — that's the point, it's retiring the stock photo — but
+ * it is idempotent: once a dish's Featured Image already carries
+ * '_chalavita_image_source' = 'rivkacakes.com', it's left alone, so a
+ * future stock-photo run (or a re-click of this button) never re-downloads
+ * or replaces it again, and a real Chalavita photo set manually later is
+ * likewise never touched by anything else in this file.
+ * ------------------------------------------------------------------- */
+function chalavita_rivkacakes_dessert_map() {
+    return array(
+        'Mini Desserts'    => 'https://rivkacakes.com/assets/images/menu/photos/fun-cans.webp',
+        'Macarons'         => 'https://rivkacakes.com/assets/images/menu/photos/macarons.webp',
+        'Pavlova'          => 'https://rivkacakes.com/assets/images/menu/mini-pavlovas.png',
+        'Celebration Cake' => 'https://rivkacakes.com/assets/images/menu/photos/vanilla-banana-caramel-cake.webp',
+    );
+}
+
+function chalavita_replace_dessert_images() {
+    $replaced = 0;
+    foreach (chalavita_rivkacakes_dessert_map() as $dish_name => $url) {
+        $found = get_posts(array('post_type' => 'catering_item', 'post_status' => 'any', 'title' => $dish_name, 'posts_per_page' => 1));
+        if (!$found) { continue; }
+        $post_id = $found[0]->ID;
+
+        $current_thumb_id = get_post_thumbnail_id($post_id);
+        if ($current_thumb_id && get_post_meta($current_thumb_id, '_chalavita_image_source', true) === 'rivkacakes.com') {
+            continue; // already the real Rivka Cakes photo
+        }
+
+        $attachment_id = chalavita_sideload_dish_image($post_id, $dish_name, $url, 'https://rivkacakes.com/');
+        if (!is_wp_error($attachment_id)) {
+            update_post_meta($attachment_id, '_chalavita_image_source', 'rivkacakes.com');
+            $replaced++;
+        }
+    }
+    return $replaced;
+}
+
 // Auto-run on 'init' was removed after it caused a 502 (up to 10 sequential
 // external downloads on a single page request exceeded the host's PHP/
 // nginx time limit). Photo import now runs ONLY when an admin clicks
@@ -805,6 +845,11 @@ function chalavita_render_status_page() {
         chalavita_run_setup();
         $imported = chalavita_run_image_import(5);
         echo '<div class="notice notice-success"><p>Setup check complete. Existing items, categories, and any manually-set Featured Images were left untouched. Photos imported this run: ' . esc_html($imported) . ' (up to 5 per click — click again to continue importing the rest).</p></div>';
+    }
+
+    if (isset($_POST['chalavita_replace_desserts']) && check_admin_referer('chalavita_replace_desserts')) {
+        $replaced = chalavita_replace_dessert_images();
+        echo '<div class="notice notice-success"><p>Dessert photos replaced with real Rivka Cakes photos: ' . esc_html($replaced) . ' / 4.</p></div>';
     }
 
     $s = chalavita_setup_status();
@@ -841,6 +886,11 @@ function chalavita_render_status_page() {
             <?php wp_nonce_field('chalavita_run_check'); ?>
             <button type="submit" name="chalavita_run_check" value="1" class="button button-primary">Run Chalavita Setup Check</button>
             <p style="color:#646970">Safe to click any time — only creates what's missing, never duplicates existing items or categories.</p>
+        </form>
+        <form method="post" style="margin-top:12px">
+            <?php wp_nonce_field('chalavita_replace_desserts'); ?>
+            <button type="submit" name="chalavita_replace_desserts" value="1" class="button">Replace Dessert Photos with Rivka Cakes</button>
+            <p style="color:#646970">Replaces Mini Desserts / Macarons / Pavlova / Celebration Cake with real photos from rivkacakes.com. Safe to click more than once — already-replaced photos are skipped.</p>
         </form>
     </div>
     <?php

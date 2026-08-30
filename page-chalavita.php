@@ -128,9 +128,10 @@ $contact_email = chalavita_site('chalavita_email');
       <h2>Chalav Yisroel &middot; Pas Yisroel</h2>
       <p class="lead">Certified Kosher &mdash; Chalav Yisroel / Pas Yisroel &mdash; by Community Kashrus of Greater Philadelphia (Keystone-K), under the supervision of Rabbi Yonah Gross, Kashrus Administrator. Certificate valid through December 31, 2026, and renewed annually. Certificate available upon request.</p>
     </div>
-    <a class="chalavita-cert-card" href="<?php echo esc_url(smt_img('chalavita-kashrus-cert.jpg')); ?>" target="_blank" rel="noopener">
-      <img src="<?php echo esc_url(smt_img('chalavita-kashrus-cert.jpg')); ?>" alt="Kashrus certification for Chalavita — Community Kashrus of Greater Philadelphia (Keystone-K), Rabbi Yonah Gross, valid through December 31, 2026" loading="lazy" decoding="async">
-      <span>Issued by Community Kashrus of Greater Philadelphia &middot; tap to view full size</span>
+    <?php $cert_url = get_stylesheet_directory_uri() . '/assets/images/chalavita-kashrus-certificate.png'; ?>
+    <a class="chalavita-cert-card" href="<?php echo esc_url($cert_url); ?>" target="_blank" rel="noopener">
+      <img src="<?php echo esc_url($cert_url); ?>" alt="Chalavita Kosher Dairy Catering – Keystone Kashrut Certificate" loading="lazy" decoding="async">
+      <span>Click certificate to enlarge</span>
     </a>
   </div>
 </section>
